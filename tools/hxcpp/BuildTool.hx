@@ -756,6 +756,9 @@ class BuildTool
             if (outFile!="")
                addOutput(target.mToolID, outFile);
 
+            // ELF -> RPX -> WUHB and friends
+            linker.runPostLink(linker.mLastOutName, output!="");
+
             if (output!="" && inDestination!=null)
             {
                inDestination = substitute(inDestination,false);
@@ -1130,6 +1133,11 @@ class BuildTool
                   if (el.has.needsQuotes)
                      l.mFromFileNeedsQuotes = parseBool(substitute(el.att.needsQuotes));
                case "exe" : l.mExe = (substitute(el.att.name));
+               case "postlink" :
+                  l.mPostLink.push({
+                     exe: substitute(el.att.exe),
+                     args: el.has.args ? Linker.splitArgs(substitute(el.att.args)) : []
+                  });
                case "section" : createLinker(el,l);
             }
       }
@@ -1883,6 +1891,37 @@ class BuildTool
       if ( (new EReg("window","i")).match(os) )
          defines.set("windows_host","1");
 
+      // Nintendo Wii U (wut) cross-compile. Handled before the host checks so it
+      // works the same from Windows, Linux and macOS hosts.
+      if (defines.exists("wiiu") || defines.exists("cafe") || defines.exists("wut"))
+      {
+         defines.set("toolchain","wiiu");
+         defines.set("wiiu","1");
+         defines.set("cafe","1");
+         defines.set("wut","1");
+         defines.set("HXCPP_PPC","1");
+         defines.remove("HXCPP_M64");
+         defines.remove("HXCPP_M32");
+         defines.set("noM32","1");
+         defines.set("noM64","1");
+         defines.set("xcompile","1");
+         defines.set("BINDIR","WiiU");
+         var dkp = defines.exists("DKP_PATH") ? defines.get("DKP_PATH") : Sys.getEnv("DEVKITPRO");
+         // A devkitPro install under msys2 reports /opt/devkitpro, which does
+         // not resolve for the compiler when we are not running inside msys.
+         if (dkp==null || dkp=="" || !FileSystem.exists(dkp + "/devkitPPC"))
+         {
+            if (FileSystem.exists("C:/devkitPro/devkitPPC"))
+               dkp = "C:/devkitPro";
+         }
+         dkp = dkp.split("\\").join("/");
+         defines.set("DKP_PATH", dkp);
+         // wut.specs and the devkitPPC tools read these from the environment.
+         Sys.putEnv("DEVKITPRO", dkp);
+         Sys.putEnv("DEVKITPPC", dkp + "/devkitPPC");
+         return;
+      }
+
       if (defines.exists("iphoneos"))
       {
          defines.set("toolchain","iphoneos");
@@ -2483,6 +2522,8 @@ class BuildTool
          else if (sub.startsWith("removeQuotes:"))
          {
             sub = mDefines.get(sub.substr(13));
+            // Windows keeps the backslash escapes from -D NAME=\"value\"
+            sub = sub.split("\\\"").join("\"");
             var len = sub.length;
             if (len>1 && sub.substr(0,1)=="\"" && sub.substr(len-1)=="\"")
                sub = sub.substr(1,len-2);

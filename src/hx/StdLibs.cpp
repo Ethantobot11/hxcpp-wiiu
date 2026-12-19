@@ -536,7 +536,7 @@ LEADINGWHITE:
 Array<String> __get_args()
 {
    #ifdef HAXEWIIU
-   return null();
+   return Array<String>();
    #else
    Array<String> result(0,0);
    if (_hxcpp_argc)

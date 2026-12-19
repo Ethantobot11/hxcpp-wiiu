@@ -108,7 +108,7 @@ String _hx_std_get_env( String v )
 **/
 void _hx_std_put_env( String e, String v )
 {
-#ifdef defined(HX_WINRT)
+#if defined(HX_WINRT)
    // Do nothing
 #elif defined(NEKO_WINDOWS)
    String set = e + HX_CSTRING("=") + (v != null()?v:"");
@@ -209,10 +209,13 @@ String _hx_std_get_cwd()
    #elif defined(EPPC)
    return String();
    #elif defined(HAXEWIIU)
-   if (_hx_std_sys_exists(HX_CSTRING("sdmc:/"))) {
-      return HX_CSTRING("sdmc:/");
+   if (_hx_std_sys_exists(HX_CSTRING("fs:/vol/external01/"))) {
+      return HX_CSTRING("fs:/vol/external01/");
    }
-   return String(); // Idk, Atmosphere from SysMMC without a SD?
+   if (_hx_std_sys_exists(HX_CSTRING("fs:/vol/content/"))) {
+      return HX_CSTRING("fs:/vol/content/");
+   }
+   return String();
 #else
 #ifdef NEKO_WINDOWS
    wchar_t buf[261];
@@ -292,7 +295,7 @@ String _hx_std_sys_string()
 #elif defined(EPPC)
    return HX_CSTRING("EPPC");
 #elif defined(HAXEWIIU)
-   return HX_CSTRING("CTR");
+   return HX_CSTRING("WiiU");
 #else
 #error Unknow system string
 #endif
@@ -644,6 +647,9 @@ double _hx_std_sys_time()
     ui.LowPart = ft.dwLowDateTime;
     ui.HighPart = ft.dwHighDateTime;
    return ( ((double)ui.QuadPart) / 10000000.0 - EPOCH_DIFF );
+#elif defined(HAXEWIIU)
+   // OSGetTime counts from 2000-01-01, Haxe wants the Unix epoch.
+   return OSTicksToSeconds(OSGetTime()) + 946684800.0;
 #elif defined(EPPC)
    time_t tod;
    time(&tod);

@@ -20,6 +20,7 @@ class Linker
    public var mRecreate:Bool;
    public var mLastOutName:String;
    public var mAddLibPath:String;
+   public var mPostLink:Array<{exe:String, args:Array<String>}>;
 
    public function new(inExe:String)
    {
@@ -36,6 +37,71 @@ class Linker
       mFromFileNeedsQuotes = true;
       mLibs = [];
       mRecreate = false;
+      mPostLink = [];
+   }
+
+   public static function splitArgs(inString:String):Array<String>
+   {
+      var result = new Array<String>();
+      var current = "";
+      var quote = "";
+      for (i in 0...inString.length)
+      {
+         var c = inString.charAt(i);
+         if (quote != "")
+         {
+            if (c == quote) quote = ""; else current += c;
+         }
+         else if (c == '"' || c == "'") quote = c;
+         else if (c == " " || c == "\t")
+         {
+            if (current != "") { result.push(current); current = ""; }
+         }
+         else
+            current += c;
+      }
+      if (current != "")
+         result.push(current);
+      return result;
+   }
+
+   function substitutePostLink(inValue:String, inOutName:String):String
+   {
+      var out = Path.normalize(inOutName);
+      var ext = Path.extension(out);
+      var base = ext=="" ? out : out.substr(0, out.length-ext.length-1);
+      var dir = Path.directory(out);
+      return inValue.split("{OUT}").join(out)
+                    .split("{OUTBASE}").join(base)
+                    .split("{OUTDIR}").join(dir);
+   }
+
+   // Convert ELF output into RPX/WUHB (or any other post-processing) once the
+   // main link has produced its file.
+   public function runPostLink(inOutName:String, inForce:Bool):Void
+   {
+      if (mPostLink.length==0 || inOutName==null || inOutName=="")
+         return;
+
+      for (cmd in mPostLink)
+      {
+         var args = new Array<String>();
+         for (arg in cmd.args)
+            args.push(substitutePostLink(arg, inOutName));
+
+         var finalFile = args.length>0 ? args[args.length-1] : null;
+         if (!inForce && finalFile!=null && FileSystem.exists(finalFile) &&
+             FileSystem.stat(finalFile).mtime.getTime() >= FileSystem.stat(inOutName).mtime.getTime())
+            continue;
+
+         var result = ProcessManager.runCommand("", cmd.exe, args, true, true, false,
+              "\x1b[1mPostlink: \x1b[0m" + cmd.exe + " " + finalFile);
+         if (result!=0)
+         {
+            Log.error("Post-link command failed: " + cmd.exe);
+            Tools.exit(result);
+         }
+      }
    }
 
    function isOutOfDate(inName:String, inObjs:Array<String>)

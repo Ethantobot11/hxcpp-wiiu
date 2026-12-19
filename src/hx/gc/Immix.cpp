@@ -6582,7 +6582,7 @@ void ExitGCFreeZone()
 {
    #ifndef HXCPP_SINGLE_THREADED_APP
    LocalAllocator *tla = GetLocalAlloc();
-   if (tla) tla->cmd();
+   if (tla) tla->ExitGCFreeZone();
    #endif
 }
 

@@ -64,6 +64,16 @@ void hxFreeLibrary(Module inModule) { FreeLibrary(inModule); }
 
 #else
 
+#if defined(HAXEWIIU)
+
+// wut does not provide dlfcn - dynamic loading is not supported.
+typedef void *Module;
+Module hxLoadLibrary(String inLib) { return 0; }
+void *hxFindSymbol(Module inModule, const char *inSymbol) { return 0; }
+void hxFreeLibrary(Module inModule) { }
+
+#else
+
 typedef void *Module;
 
 #include <dlfcn.h>
@@ -97,6 +107,8 @@ Module hxLoadLibrary(String inLib)
 void *hxFindSymbol(Module inModule, const char *inSymbol) { return dlsym(inModule,inSymbol); }
 
 void hxFreeLibrary(Module inModule) { dlclose(inModule); }
+
+#endif
 
 #endif
 
