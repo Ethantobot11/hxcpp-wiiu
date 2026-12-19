@@ -30,10 +30,6 @@
    <set name="noM32" value="1" if="wiiu" />
    <set name="noM64" value="1" if="wiiu" />
 
-   <!-- Keep the symbol table in the ELF: elf2rpl uses it and it makes
-        crash logs readable. -->
-   <set name="nostrip" value="1" if="wiiu" />
-
    <!-- WUHB metadata defaults, override with -D WUHB_NAME=... -->
    <set name="WUHB_NAME" value="Haxe App" unless="WUHB_NAME" />
    <set name="WUHB_SHORT_NAME" value="Haxe" unless="WUHB_SHORT_NAME" />
@@ -90,7 +86,7 @@
       <flag value="-m64" if="HXCPP_M64" unless="noM64"/>
 
       <flag value="-I${HXCPP}/include"/>
-      <objdir value="obj/linux${OBJEXT}/"/>
+      <objdir value="obj/wiiu${OBJEXT}/"/>
       <outflag value="-o"/>
       <ext value=".o"/>
    </compiler>
