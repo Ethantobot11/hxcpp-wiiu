@@ -11,6 +11,14 @@
 #include "hx/HeaderVersion.h"
 #endif
 
+// Temporary bring-up trace over wut's UDP log (255.255.255.255:4405).
+#if defined(HAXEWIIU) && defined(HXCPP_WIIU_UDP_LOG)
+#include <whb/log.h>
+#define HX_WIIU_BOOT_LOG(msg) WHBLogPrint(msg)
+#else
+#define HX_WIIU_BOOT_LOG(msg)
+#endif
+
 #ifdef HX_WINRT
 
 #include <windows.h>

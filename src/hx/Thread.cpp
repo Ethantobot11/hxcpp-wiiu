@@ -36,8 +36,11 @@ struct Deque : public Array_obj<Dynamic>
 
 	static Deque *Create()
 	{
+		HX_WIIU_BOOT_LOG("deque: create enter");
 		Deque *result = new Deque();
+		HX_WIIU_BOOT_LOG("deque: new done");
 		result->mFinalizer = new hx::InternalFinalizer(result,clean);
+		HX_WIIU_BOOT_LOG("deque: finalizer done");
 		return result;
 	}
 	static void clean(hx::Object *inObj)
@@ -184,9 +187,13 @@ public:
 	hxThreadInfo(Dynamic inFunction, int inThreadNumber)
         : mFunction(inFunction), mThreadNumber(inThreadNumber), mTLS(0,0)
 	{
+		HX_WIIU_BOOT_LOG("threadinfo: ctor enter");
 		mSemaphore = new HxSemaphore;
+		HX_WIIU_BOOT_LOG("threadinfo: semaphore done");
 		mDeque = Deque::Create();
+		HX_WIIU_BOOT_LOG("threadinfo: deque done");
       HX_OBJ_WB_NEW_MARKED_OBJECT(this);
+		HX_WIIU_BOOT_LOG("threadinfo: wb done");
 	}
 	hxThreadInfo()
 	{
@@ -348,7 +355,9 @@ static hx::Object **sMainThreadInfoRoot = 0;
 
 static hxThreadInfo *GetCurrentInfo(bool createNew = true)
 {
+	HX_WIIU_BOOT_LOG("thread: get info enter");
 	hxThreadInfo *info = tlsCurrentThread;
+	HX_WIIU_BOOT_LOG(info ? "thread: existing info" : "thread: no info");
 	if (!info)
    {
       #ifdef HXCPP_THREAD_INFO_PTHREAD
@@ -368,10 +377,14 @@ static hxThreadInfo *GetCurrentInfo(bool createNew = true)
 	{
       // New, non-haxe thread - might be the first thread, or might be a new
       //  foreign thread.
+		HX_WIIU_BOOT_LOG("thread: creating info");
 		info = new hxThreadInfo(null(), 0);
+		HX_WIIU_BOOT_LOG("thread: info created");
       hx::Object **threadRoot = new hx::Object *;
       *threadRoot = info; 
+		HX_WIIU_BOOT_LOG("thread: adding root");
 		hx::GCAddRoot(threadRoot);
+		HX_WIIU_BOOT_LOG("thread: root added");
       #ifdef HXCPP_THREAD_INFO_PTHREAD
       pthread_setspecific(externThreadInfoKey, threadRoot);
       #elif defined(HXCPP_THREAD_INFO_LOCAL)
@@ -385,7 +398,10 @@ static hxThreadInfo *GetCurrentInfo(bool createNew = true)
 
 Dynamic __hxcpp_thread_current()
 {
-	return GetCurrentInfo();
+	HX_WIIU_BOOT_LOG("thread: current enter");
+	Dynamic result = GetCurrentInfo();
+	HX_WIIU_BOOT_LOG("thread: current done");
+	return result;
 }
 
 void __hxcpp_thread_send(Dynamic inThread, Dynamic inMessage)
