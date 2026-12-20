@@ -56,6 +56,8 @@
          <flag value='-D__CAFE__' />
          <flag value='-DHAXEWIIU' />
          <flag value='-DHXCPP_BIG_ENDIAN' />
+         <!-- on-screen console markers from hxcpp's main() -->
+         <flag value='-DHXCPP_WIIU_CONSOLE' if="HXCPP_WIIU_CONSOLE" />
 
          <flag value='-I${DKP_PATH}/wut/include' />
          <flag value='-I${DKP_PATH}/wut/include/wut' />

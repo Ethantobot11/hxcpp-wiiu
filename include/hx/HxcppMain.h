@@ -69,7 +69,22 @@
    extern "C" int __stdcall MessageBoxA(void *,const char *,const char *,int);
    #endif
 
-   #if defined(__WIIU__)
+   #if defined(__WIIU__) && defined(HXCPP_WIIU_CONSOLE)
+   // On-screen console variant: every marker is drawn on the TV with wut's
+   // WHBLogConsole, so a hang or a crash leaves the last reached step visible.
+   #include <whb/proc.h>
+   #include <whb/gfx.h>
+   #include <whb/log.h>
+   #include <whb/log_console.h>
+   static void g2x_native_log(const char *inMessage)
+   {
+      WHBLogPrint(inMessage);
+      WHBLogConsoleDraw();
+   }
+   #define G2X_LOG(msg) g2x_native_log(msg)
+   #define G2X_WIIU_CONSOLE_START() do { WHBProcInit(); WHBGfxInit(); WHBLogConsoleInit(); } while(0)
+   #define G2X_WIIU_CONSOLE_STOP() do { WHBLogConsoleFree(); WHBGfxShutdown(); WHBProcShutdown(); } while(0)
+   #elif defined(__WIIU__)
    #include <stdio.h>
    #include <sys/stat.h>
    static void g2x_native_log(const char *inMessage)
@@ -93,8 +108,12 @@
       }
    }
    #define G2X_LOG(msg) g2x_native_log(msg)
+   #define G2X_WIIU_CONSOLE_START()
+   #define G2X_WIIU_CONSOLE_STOP()
    #else
    #define G2X_LOG(msg)
+   #define G2X_WIIU_CONSOLE_START()
+   #define G2X_WIIU_CONSOLE_STOP()
    #endif
 
 
@@ -114,6 +133,7 @@
       _hxcpp_argv = argv;
    #endif
       HX_TOP_OF_STACK
+      G2X_WIIU_CONSOLE_START();
       G2X_LOG("main: enter");
       hx::Boot();
       G2X_LOG("main: hx::Boot done");
@@ -142,9 +162,12 @@
 #else
           printf("Error : %s\n", e == null() ? "null" : e->toString().__CStr());
 #endif
+          G2X_LOG("main: exception, stopping");
+          G2X_WIIU_CONSOLE_STOP();
           return -1;
       }
       G2X_LOG("main: exit");
+      G2X_WIIU_CONSOLE_STOP();
       return 0;
    }
    #if 0
