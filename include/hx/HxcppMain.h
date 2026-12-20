@@ -85,9 +85,11 @@
    // The wut console draws with OSScreen, not GX2: do not init GX2 here or
    // WHBLogConsoleInit hangs waiting on the GX2 scan buffers.
    static bool g2x_early_ready = false;
-   // Priority 101 runs before every other static constructor, so if a later
-   // one hangs we still see "crt: console ready" on screen.
-   __attribute__((constructor(101))) static void g2x_early_console()
+   // __do_global_ctors_aux walks the ctor list backwards from __CTOR_END__,
+   // and the linker script puts .ctors.* last - so a .ctors.65535 entry is
+   // executed before every other static constructor. If a later one hangs
+   // we still see "crt: console ready" on screen.
+   static void g2x_early_console()
    {
       WHBProcInit();
       WHBLogConsoleInit();
@@ -95,6 +97,7 @@
       WHBLogPrint("crt: console ready");
       WHBLogConsoleDraw();
    }
+   __attribute__((section(".ctors.65535"), used)) static void (*g2x_early_console_ptr)() = g2x_early_console;
    #define G2X_WIIU_EARLY_INIT() do { if (!g2x_early_ready) { WHBProcInit(); WHBLogConsoleInit(); g2x_early_ready = true; } } while(0)
    #define G2X_WIIU_EARLY_STOP() do { WHBLogConsoleFree(); WHBProcShutdown(); } while(0)
    #elif defined(__WIIU__)
@@ -131,14 +134,19 @@
    #define G2X_LOG(msg) g2x_native_log(msg)
    #ifdef HXCPP_WIIU_UDP_LOG
    static bool g2x_early_ready = false;
-   // Priority 101 runs before every other static constructor, so if a later
-   // one hangs we still receive "crt: udp ready" on the PC.
-   __attribute__((constructor(101))) static void g2x_early_udp()
+   // __do_global_ctors_aux walks the ctor list backwards from __CTOR_END__,
+   // and the linker script puts .ctors.* last - so a .ctors.65535 entry is
+   // executed before every other static constructor. If a later one hangs
+   // we still receive "crt: udp ready" on the PC.
+   static void g2x_early_udp()
    {
       WHBLogUdpInit();
       g2x_early_ready = true;
       WHBLogPrint("crt: udp ready");
    }
+   #ifndef HXCPP_WIIU_NO_EARLY_CTOR
+   __attribute__((section(".ctors.65535"), used)) static void (*g2x_early_udp_ptr)() = g2x_early_udp;
+   #endif
    #define G2X_WIIU_EARLY_INIT() do { if (!g2x_early_ready) { WHBLogUdpInit(); g2x_early_ready = true; } } while(0)
    #else
    #define G2X_WIIU_EARLY_INIT()

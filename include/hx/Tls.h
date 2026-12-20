@@ -101,6 +101,22 @@
 namespace hx
 {
 
+#ifdef HAXEWIIU
+// The Wii U RPX has no TLS segment, and pthread_key_create during static
+// construction is not reliable there. Homebrew on Wii U is effectively
+// single threaded, so plain static storage is used instead.
+template<typename DATA,bool FAST=false>
+struct TLSData
+{
+   TLSData() : mData(0) { }
+   DATA *Get() { return mData; }
+   void Set(DATA *inData) { mData = inData; }
+   inline DATA *operator=(DATA *inData) { mData = inData; return inData; }
+   inline operator DATA *() { return mData; }
+
+   DATA *mData;
+};
+#else
 template<typename DATA,bool FAST=false>
 struct TLSData
 {
@@ -125,6 +141,7 @@ struct TLSData
 
    pthread_key_t mSlot;
 };
+#endif
 
 } // end namespace hx
 
