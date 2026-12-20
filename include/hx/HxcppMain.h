@@ -82,13 +82,21 @@
       WHBLogConsoleDraw();
    }
    #define G2X_LOG(msg) g2x_native_log(msg)
-   #define G2X_WIIU_CONSOLE_START() do { WHBProcInit(); WHBGfxInit(); WHBLogConsoleInit(); } while(0)
-   #define G2X_WIIU_CONSOLE_STOP() do { WHBLogConsoleFree(); WHBGfxShutdown(); WHBProcShutdown(); } while(0)
+   #define G2X_WIIU_EARLY_INIT() do { WHBProcInit(); WHBGfxInit(); WHBLogConsoleInit(); } while(0)
+   #define G2X_WIIU_EARLY_STOP() do { WHBLogConsoleFree(); WHBGfxShutdown(); WHBProcShutdown(); } while(0)
    #elif defined(__WIIU__)
    #include <stdio.h>
    #include <sys/stat.h>
+   #ifdef HXCPP_WIIU_UDP_LOG
+   #include <whb/log.h>
+   #include <whb/log_udp.h>
+   #endif
    static void g2x_native_log(const char *inMessage)
    {
+      // UDP first: it still gets out if the SD card access hangs.
+      #ifdef HXCPP_WIIU_UDP_LOG
+      WHBLogPrint(inMessage);
+      #endif
       mkdir("fs:/vol/external01/DELTASHIT", 0777);
       mkdir("fs:/vol/external01/DELTASHIT/Logs", 0777);
       const char *paths[] = {
@@ -103,17 +111,21 @@
          {
             fprintf(f, "%s\n", inMessage);
             fclose(f);
-            return;
+            break;
          }
       }
    }
    #define G2X_LOG(msg) g2x_native_log(msg)
-   #define G2X_WIIU_CONSOLE_START()
-   #define G2X_WIIU_CONSOLE_STOP()
+   #ifdef HXCPP_WIIU_UDP_LOG
+   #define G2X_WIIU_EARLY_INIT() WHBLogUdpInit()
+   #else
+   #define G2X_WIIU_EARLY_INIT()
+   #endif
+   #define G2X_WIIU_EARLY_STOP()
    #else
    #define G2X_LOG(msg)
-   #define G2X_WIIU_CONSOLE_START()
-   #define G2X_WIIU_CONSOLE_STOP()
+   #define G2X_WIIU_EARLY_INIT()
+   #define G2X_WIIU_EARLY_STOP()
    #endif
 
 
@@ -133,7 +145,7 @@
       _hxcpp_argv = argv;
    #endif
       HX_TOP_OF_STACK
-      G2X_WIIU_CONSOLE_START();
+      G2X_WIIU_EARLY_INIT();
       G2X_LOG("main: enter");
       hx::Boot();
       G2X_LOG("main: hx::Boot done");
@@ -163,11 +175,11 @@
           printf("Error : %s\n", e == null() ? "null" : e->toString().__CStr());
 #endif
           G2X_LOG("main: exception, stopping");
-          G2X_WIIU_CONSOLE_STOP();
+          G2X_WIIU_EARLY_STOP();
           return -1;
       }
       G2X_LOG("main: exit");
-      G2X_WIIU_CONSOLE_STOP();
+      G2X_WIIU_EARLY_STOP();
       return 0;
    }
    #if 0
