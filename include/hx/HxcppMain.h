@@ -158,6 +158,38 @@
    #define G2X_WIIU_EARLY_STOP()
    #endif
 
+   #if defined(__WIIU__)
+   // __eabi sets up the SDA bases then calls __init. wut's CRT runs the
+   // constructor table BACKWARDS (__do_global_ctors_aux walks down from
+   // __CTOR_END__), which inverts the link order hxcpp's static objects
+   // expect - eg the GC roots set is used before it is constructed.
+   // Wrapping __init runs the table forwards, in normal link order, and
+   // logs every constructor so a hang can be pinned to one entry.
+   #include <stdio.h>
+   typedef void (*__g2x_init_fn)();
+   extern __g2x_init_fn __init_array_start[];
+   extern __g2x_init_fn __init_array_end[];
+   extern "C" void __wrap___init()
+   {
+      G2X_WIIU_EARLY_INIT();
+      G2X_LOG("crt: static init enter");
+      int index = 0;
+      for (__g2x_init_fn *f = __init_array_start; f != __init_array_end; ++f, ++index)
+      {
+         if (!*f)
+            continue;
+         char buf[64];
+         sprintf(buf, "crt: ctor %d @ %08x", index, (unsigned)(size_t)(*f));
+         G2X_LOG(buf);
+         // Also to OSReport (visible in Cemu's stderr) for local debugging.
+         printf("%s\n", buf);
+         fflush(stdout);
+         (*f)();
+      }
+      G2X_LOG("crt: static init done");
+   }
+   #endif
+
 
    #if defined(TIZEN)
    extern "C" EXPORT_EXTRA int OspMain (int argc, char* pArgv[])

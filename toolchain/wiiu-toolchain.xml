@@ -127,6 +127,8 @@
 
       <section if="wiiu">
          <flag value='-specs=${DKP_PATH}/wut/share/wut.specs' />
+         <!-- log around the static-constructor block (__wrap___init) -->
+         <flag value='-Wl,--wrap=__init' />
          <lib name="-L${DKP_PATH}/wut/lib"/>
          <lib name="-L${DKP_PATH}/portlibs/wiiu/lib"/>
          <lib name="-L${DKP_PATH}/portlibs/ppc/lib"/>

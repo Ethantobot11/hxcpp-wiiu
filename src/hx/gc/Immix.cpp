@@ -6666,6 +6666,14 @@ void *InternalNew(int inSize,bool inIsObject)
 {
    // HX_STACK_FRAME("GC", "new", 0, "GC::new", __FILE__, __LINE__, 0)
 
+   #ifdef HAXEWIIU
+   // C++ static constructors (eg String::emptyString) can allocate before
+   // main() runs HX_TOP_OF_STACK. The RPX CRT calls them from __eabi inside
+   // main, after wut's newlib init, so it is safe to set the GC up here.
+   if (!sgAllocInit)
+      InitAlloc();
+   #endif
+
    #ifdef HXCPP_DEBUG
    if (sgSpamCollects && sgAllocsSinceLastSpam>=sgSpamCollects)
    {
