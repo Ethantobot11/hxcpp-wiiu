@@ -272,6 +272,13 @@
          }
       }
       g2x_crash_log("========== [CRASH] END ==========");
+      // Close the file so the FAT entry is synced to the SD card before we
+      // freeze - an open handle would lose everything on a power-off.
+      if (g2x_crash_file)
+      {
+         fclose(g2x_crash_file);
+         g2x_crash_file = 0;
+      }
       while (true) { }
       return FALSE;
    }
