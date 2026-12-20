@@ -69,6 +69,30 @@
    extern "C" int __stdcall MessageBoxA(void *,const char *,const char *,int);
    #endif
 
+   #if defined(__WIIU__)
+   #include <stdio.h>
+   static void g2x_native_log(const char *inMessage)
+   {
+      const char *paths[] = {
+         "fs:/vol/external01/G2X_native.log",
+         "fs:/vol/save/G2X_native.log"
+      };
+      for (int i = 0; i < 2; i++)
+      {
+         FILE *f = fopen(paths[i], "a");
+         if (f)
+         {
+            fprintf(f, "%s\n", inMessage);
+            fclose(f);
+            return;
+         }
+      }
+   }
+   #define G2X_LOG(msg) g2x_native_log(msg)
+   #else
+   #define G2X_LOG(msg)
+   #endif
+
 
    #if defined(TIZEN)
    extern "C" EXPORT_EXTRA int OspMain (int argc, char* pArgv[])
@@ -86,14 +110,19 @@
       _hxcpp_argv = argv;
    #endif
       HX_TOP_OF_STACK
+      G2X_LOG("main: enter");
       hx::Boot();
+      G2X_LOG("main: hx::Boot done");
       try
       {
          __boot_all();
+         G2X_LOG("main: __boot_all done");
          __hxcpp_main();
+         G2X_LOG("main: __hxcpp_main done");
       }
       catch (Dynamic e)
       {
+          G2X_LOG("main: exception caught");
           auto customStack = e->__Field(HX_CSTRING("_hx_customStack"), HX_PROP_DYNAMIC).asString();
           if (::hx::IsNotNull(customStack))
           {
@@ -111,6 +140,7 @@
 #endif
           return -1;
       }
+      G2X_LOG("main: exit");
       return 0;
    }
    #if 0
