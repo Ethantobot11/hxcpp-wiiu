@@ -2389,7 +2389,18 @@ void MarkStringArray(String *inPtr, int inLength, hx::MarkContext *__inCtx)
 
 FILE_SCOPE HxMutex *sGCRootLock = 0;
 typedef hx::UnorderedSet<hx::Object **> RootSet;
-static RootSet sgRootSet;
+
+// Lazily heap-allocated on purpose: allocations can happen before the
+// init_array entry for this file has run (hxcpp's static strings), and both
+// an unconstructed hash set and a function-local static (__cxa_guard needs a
+// mutex that is itself a static object) are unsafe that early.
+static RootSet *sgRootSetPtr = 0;
+static RootSet &GetRootSet()
+{
+   if (!sgRootSetPtr)
+      sgRootSetPtr = new RootSet();
+   return *sgRootSetPtr;
+}
 
 typedef hx::UnorderedMap<void *,int> OffsetRootSet;
 static OffsetRootSet *sgOffsetRootSet=0;
@@ -2397,13 +2408,13 @@ static OffsetRootSet *sgOffsetRootSet=0;
 void GCAddRoot(hx::Object **inRoot)
 {
    AutoLock lock(*sGCRootLock);
-   sgRootSet.insert(inRoot);
+   GetRootSet().insert(inRoot);
 }
 
 void GCRemoveRoot(hx::Object **inRoot)
 {
    AutoLock lock(*sGCRootLock);
-   sgRootSet.erase(inRoot);
+   GetRootSet().erase(inRoot);
 }
 
 
@@ -4281,7 +4292,7 @@ public:
 
       hx::VisitClassStatics(inCtx);
 
-      for(hx::RootSet::iterator i = hx::sgRootSet.begin(); i!=hx::sgRootSet.end(); ++i)
+      for(hx::RootSet::iterator i = hx::GetRootSet().begin(); i!=hx::GetRootSet().end(); ++i)
       {
          hx::Object **obj = *i;
          if (*obj)
@@ -4750,7 +4761,7 @@ public:
       {
       hx::AutoMarkPush info(&mMarker,"Roots","root");
 
-      for(hx::RootSet::iterator i = hx::sgRootSet.begin(); i!=hx::sgRootSet.end(); ++i)
+      for(hx::RootSet::iterator i = hx::GetRootSet().begin(); i!=hx::GetRootSet().end(); ++i)
       {
          hx::Object *&obj = **i;
          if (obj)
@@ -6682,11 +6693,20 @@ void *InternalNew(int inSize,bool inIsObject)
    // HX_STACK_FRAME("GC", "new", 0, "GC::new", __FILE__, __LINE__, 0)
 
    #ifdef HAXEWIIU
-   // C++ static constructors (eg String::emptyString) can allocate before
-   // main() runs HX_TOP_OF_STACK. The RPX CRT calls them from __eabi inside
-   // main, after wut's newlib init, so it is safe to set the GC up here.
+   // C++ static constructors (eg String::emptyString) allocate before main()
+   // runs HX_TOP_OF_STACK. The GC cannot be set up reliably that early, so
+   // these few boot objects are served from plain malloc instead: they are
+   // static data that lives forever, and the GC treats pointers outside its
+   // blocks as unmanaged.
    if (!sgAllocInit)
-      InitAlloc();
+   {
+      unsigned char *raw = (unsigned char *)malloc(inSize + 16);
+      if (!raw)
+         return 0;
+      unsigned int *result = (unsigned int *)((((size_t)raw) + 4 + 7) & ~((size_t)7));
+      result[-1] = 0;
+      return result;
+   }
    #endif
 
    #ifdef HXCPP_DEBUG
