@@ -71,13 +71,17 @@
 
    #if defined(__WIIU__)
    #include <stdio.h>
+   #include <sys/stat.h>
    static void g2x_native_log(const char *inMessage)
    {
+      mkdir("fs:/vol/external01/DELTASHIT", 0777);
+      mkdir("fs:/vol/external01/DELTASHIT/Logs", 0777);
       const char *paths[] = {
+         "fs:/vol/external01/DELTASHIT/Logs/G2X_native.log",
          "fs:/vol/external01/G2X_native.log",
          "fs:/vol/save/G2X_native.log"
       };
-      for (int i = 0; i < 2; i++)
+      for (int i = 0; i < 3; i++)
       {
          FILE *f = fopen(paths[i], "a");
          if (f)
