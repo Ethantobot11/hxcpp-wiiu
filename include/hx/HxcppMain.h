@@ -159,6 +159,72 @@
    #endif
 
    #if defined(__WIIU__)
+   // ---- Hard-crash logger -------------------------------------------
+   // A PowerPC exception (bad memory access, illegal instruction, ...)
+   // normally just freezes the console. This handler dumps the context to
+   // the UDP log and to DELTASHIT/Crash/cpp_crash.log before hanging.
+   #include <coreinit/exception.h>
+   #include <coreinit/context.h>
+   #include <stdio.h>
+   #include <sys/stat.h>
+
+   static FILE *g2x_crash_file = 0;
+   static void g2x_crash_log(const char *inMessage)
+   {
+      G2X_LOG(inMessage);
+      if (!g2x_crash_file)
+      {
+         mkdir("fs:/vol/external01/DELTASHIT", 0777);
+         mkdir("fs:/vol/external01/DELTASHIT/Crash", 0777);
+         g2x_crash_file = fopen("fs:/vol/external01/DELTASHIT/Crash/cpp_crash.log", "a");
+      }
+      if (g2x_crash_file)
+      {
+         fprintf(g2x_crash_file, "%s\n", inMessage);
+         fflush(g2x_crash_file);
+      }
+   }
+
+   static BOOL g2x_exception_handler(OSContext *ctx)
+   {
+      char buf[128];
+      g2x_crash_log("========== PPC EXCEPTION ==========");
+      sprintf(buf, "srr0=%08x srr1=%08x lr=%08x ctr=%08x xer=%08x",
+         ctx->srr0, ctx->srr1, ctx->lr, ctx->ctr, ctx->xer);
+      g2x_crash_log(buf);
+      sprintf(buf, "dar=%08x dsisr=%08x cr=%08x", ctx->dar, ctx->dsisr, ctx->cr);
+      g2x_crash_log(buf);
+      for (int i = 0; i < 32; i += 2)
+      {
+         sprintf(buf, "r%02d=%08x r%02d=%08x", i, ctx->gpr[i], i + 1, ctx->gpr[i + 1]);
+         g2x_crash_log(buf);
+      }
+      // A few words of the crashing stack to find the caller.
+      unsigned *sp = (unsigned *)(size_t)ctx->gpr[1];
+      if (sp)
+      {
+         for (int i = 0; i < 16; i++)
+         {
+            sprintf(buf, "stack+%02x=%08x", i * 4, sp[i]);
+            g2x_crash_log(buf);
+         }
+      }
+      g2x_crash_log("========== END ==========");
+      while (true) { }
+      return FALSE;
+   }
+
+   static void g2x_install_exception_handlers()
+   {
+      OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES, OS_EXCEPTION_TYPE_DSI, g2x_exception_handler);
+      OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES, OS_EXCEPTION_TYPE_ISI, g2x_exception_handler);
+      OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES, OS_EXCEPTION_TYPE_PROGRAM, g2x_exception_handler);
+      OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES, OS_EXCEPTION_TYPE_ALIGNMENT, g2x_exception_handler);
+      OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES, OS_EXCEPTION_TYPE_MACHINE_CHECK, g2x_exception_handler);
+   }
+   #endif
+
+   #if defined(__WIIU__)
    // __eabi sets up the SDA bases then calls __init. wut's CRT runs the
    // constructor table BACKWARDS (__do_global_ctors_aux walks down from
    // __CTOR_END__), which inverts the link order hxcpp's static objects
@@ -200,6 +266,9 @@
    #endif
       HX_TOP_OF_STACK
       G2X_WIIU_EARLY_INIT();
+      #if defined(__WIIU__)
+      g2x_install_exception_handlers();
+      #endif
       G2X_LOG("main: enter");
       hx::Boot();
       G2X_LOG("main: hx::Boot done");
