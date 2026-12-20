@@ -176,10 +176,12 @@
       int index = 0;
       for (__g2x_init_fn *f = __init_array_start; f != __init_array_end; ++f, ++index)
       {
-         if (!*f)
+         // Skip markers (0 / -1) and anything that is not in the code region.
+         size_t addr = (size_t)(*f);
+         if (addr < 0x02000000 || addr >= 0x10000000)
             continue;
          char buf[64];
-         sprintf(buf, "crt: ctor %d @ %08x", index, (unsigned)(size_t)(*f));
+         sprintf(buf, "crt: ctor %d @ %08x", index, (unsigned)addr);
          G2X_LOG(buf);
          // Also to OSReport (visible in Cemu's stderr) for local debugging.
          printf("%s\n", buf);
