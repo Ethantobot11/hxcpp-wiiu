@@ -9,6 +9,9 @@
 #include <whb/log.h>
 #include <whb/log_console.h>
 #define BOOT_LOG(msg) do { WHBLogPrint(msg); WHBLogConsoleDraw(); } while(0)
+#elif defined(__WIIU__) && defined(HXCPP_WIIU_UDP_LOG)
+#include <whb/log.h>
+#define BOOT_LOG(msg) WHBLogPrint(msg)
 #else
 #define BOOT_LOG(msg)
 #endif
@@ -18,6 +21,7 @@ namespace hx
 
 void Boot()
 {
+   BOOT_LOG("Boot: enter");
    //__hxcpp_enable(false);
    #ifdef HX_WINRT
    HRESULT hr = ::RoInitialize(  RO_INIT_MULTITHREADED );

@@ -82,8 +82,21 @@
       WHBLogConsoleDraw();
    }
    #define G2X_LOG(msg) g2x_native_log(msg)
-   #define G2X_WIIU_EARLY_INIT() do { WHBProcInit(); WHBGfxInit(); WHBLogConsoleInit(); } while(0)
-   #define G2X_WIIU_EARLY_STOP() do { WHBLogConsoleFree(); WHBGfxShutdown(); WHBProcShutdown(); } while(0)
+   // The wut console draws with OSScreen, not GX2: do not init GX2 here or
+   // WHBLogConsoleInit hangs waiting on the GX2 scan buffers.
+   static bool g2x_early_ready = false;
+   // Priority 101 runs before every other static constructor, so if a later
+   // one hangs we still see "crt: console ready" on screen.
+   __attribute__((constructor(101))) static void g2x_early_console()
+   {
+      WHBProcInit();
+      WHBLogConsoleInit();
+      g2x_early_ready = true;
+      WHBLogPrint("crt: console ready");
+      WHBLogConsoleDraw();
+   }
+   #define G2X_WIIU_EARLY_INIT() do { if (!g2x_early_ready) { WHBProcInit(); WHBLogConsoleInit(); g2x_early_ready = true; } } while(0)
+   #define G2X_WIIU_EARLY_STOP() do { WHBLogConsoleFree(); WHBProcShutdown(); } while(0)
    #elif defined(__WIIU__)
    #include <stdio.h>
    #include <sys/stat.h>
@@ -117,7 +130,16 @@
    }
    #define G2X_LOG(msg) g2x_native_log(msg)
    #ifdef HXCPP_WIIU_UDP_LOG
-   #define G2X_WIIU_EARLY_INIT() WHBLogUdpInit()
+   static bool g2x_early_ready = false;
+   // Priority 101 runs before every other static constructor, so if a later
+   // one hangs we still receive "crt: udp ready" on the PC.
+   __attribute__((constructor(101))) static void g2x_early_udp()
+   {
+      WHBLogUdpInit();
+      g2x_early_ready = true;
+      WHBLogPrint("crt: udp ready");
+   }
+   #define G2X_WIIU_EARLY_INIT() do { if (!g2x_early_ready) { WHBLogUdpInit(); g2x_early_ready = true; } } while(0)
    #else
    #define G2X_WIIU_EARLY_INIT()
    #endif
