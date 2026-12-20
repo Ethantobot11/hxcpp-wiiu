@@ -168,16 +168,26 @@
    #include <stdio.h>
    #include <sys/stat.h>
 
+   // Opened once at startup: a crash handler must not touch the filesystem
+   // itself, or it deadlocks and the interesting registers are never logged.
    static FILE *g2x_crash_file = 0;
+
+   static void g2x_crash_open()
+   {
+      mkdir("fs:/vol/external01/DELTASHIT", 0777);
+      mkdir("fs:/vol/external01/DELTASHIT/Crash", 0777);
+      g2x_crash_file = fopen("fs:/vol/external01/DELTASHIT/Crash/cpp_crash.log", "a");
+   }
+
    static void g2x_crash_log(const char *inMessage)
    {
-      G2X_LOG(inMessage);
-      if (!g2x_crash_file)
-      {
-         mkdir("fs:/vol/external01/DELTASHIT", 0777);
-         mkdir("fs:/vol/external01/DELTASHIT/Crash", 0777);
-         g2x_crash_file = fopen("fs:/vol/external01/DELTASHIT/Crash/cpp_crash.log", "a");
-      }
+      // UDP / console only - no filesystem access here.
+      #if defined(HXCPP_WIIU_UDP_LOG) || defined(HXCPP_WIIU_CONSOLE)
+      WHBLogPrint(inMessage);
+      #ifdef HXCPP_WIIU_CONSOLE
+      WHBLogConsoleDraw();
+      #endif
+      #endif
       if (g2x_crash_file)
       {
          fprintf(g2x_crash_file, "%s\n", inMessage);
@@ -189,24 +199,30 @@
    {
       char buf[128];
       g2x_crash_log("========== PPC EXCEPTION ==========");
-      sprintf(buf, "srr0=%08x srr1=%08x lr=%08x ctr=%08x xer=%08x",
-         ctx->srr0, ctx->srr1, ctx->lr, ctx->ctr, ctx->xer);
+      sprintf(buf, "srr0=%08x srr1=%08x lr=%08x", ctx->srr0, ctx->srr1, ctx->lr);
       g2x_crash_log(buf);
-      sprintf(buf, "dar=%08x dsisr=%08x cr=%08x", ctx->dar, ctx->dsisr, ctx->cr);
+      sprintf(buf, "dar=%08x dsisr=%08x ctr=%08x xer=%08x cr=%08x",
+         ctx->dar, ctx->dsisr, ctx->ctr, ctx->xer, ctx->cr);
       g2x_crash_log(buf);
       for (int i = 0; i < 32; i += 2)
       {
          sprintf(buf, "r%02d=%08x r%02d=%08x", i, ctx->gpr[i], i + 1, ctx->gpr[i + 1]);
          g2x_crash_log(buf);
       }
-      // A few words of the crashing stack to find the caller.
+      // Return addresses on the crashing stack, to find the caller chain.
       unsigned *sp = (unsigned *)(size_t)ctx->gpr[1];
       if (sp)
       {
-         for (int i = 0; i < 16; i++)
+         int found = 0;
+         for (int i = 0; i < 256 && found < 12; i++)
          {
-            sprintf(buf, "stack+%02x=%08x", i * 4, sp[i]);
-            g2x_crash_log(buf);
+            unsigned v = sp[i];
+            if (v >= 0x02000000 && v < 0x10000000)
+            {
+               sprintf(buf, "stack+%03x=%08x", i * 4, v);
+               g2x_crash_log(buf);
+               found++;
+            }
          }
       }
       g2x_crash_log("========== END ==========");
@@ -216,6 +232,7 @@
 
    static void g2x_install_exception_handlers()
    {
+      g2x_crash_open();
       OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES, OS_EXCEPTION_TYPE_DSI, g2x_exception_handler);
       OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES, OS_EXCEPTION_TYPE_ISI, g2x_exception_handler);
       OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES, OS_EXCEPTION_TYPE_PROGRAM, g2x_exception_handler);
