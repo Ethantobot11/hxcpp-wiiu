@@ -6594,32 +6594,47 @@ void ExitGCFreeZoneLocked()
    #endif
 }
 
+#if defined(HAXEWIIU) && defined(HXCPP_WIIU_UDP_LOG)
+#include <whb/log.h>
+#define GC_BOOT_LOG(msg) WHBLogPrint(msg)
+#else
+#define GC_BOOT_LOG(msg)
+#endif
+
 void InitAlloc()
 {
+   GC_BOOT_LOG("gc: init enter");
    for(int i=0;i<IMMIX_LINE_LEN;i++)
       gImmixStartFlag[i] = 1<<( i>>2 ) ;
 
    hx::CommonInitAlloc();
+   GC_BOOT_LOG("gc: common init done");
    sgAllocInit = true;
    sGlobalAlloc = new GlobalAllocator();
+   GC_BOOT_LOG("gc: global allocator done");
    sgFinalizers = new FinalizerList();
    sFinalizerLock = new HxMutex();
    sGCRootLock = new HxMutex();
+   GC_BOOT_LOG("gc: mutexes done");
    hx::Object tmp;
    void **stack = *(void ***)(&tmp);
    sgObject_root = stack[0];
 
    //GCLOG("__root pointer %p\n", sgObject_root);
    gMainThreadContext =  new LocalAllocator();
+   GC_BOOT_LOG("gc: local allocator done");
 
    tlsStackContext = gMainThreadContext;
 
    ExitGCFreeZone();
+   GC_BOOT_LOG("gc: free zone exited");
 
    // Setup main thread ...
    __hxcpp_thread_current();
+   GC_BOOT_LOG("gc: thread current done");
 
    gMainThreadContext->onThreadAttach();
+   GC_BOOT_LOG("gc: thread attached");
 }
 
 
