@@ -166,31 +166,77 @@
    #include <coreinit/exception.h>
    #include <coreinit/context.h>
    #include <stdio.h>
+   #include <time.h>
    #include <sys/stat.h>
 
    // Opened once at startup: a crash handler must not touch the filesystem
    // itself, or it deadlocks and the interesting registers are never logged.
    static FILE *g2x_crash_file = 0;
 
+   // Psych-style timestamp, pre-warmed at startup so the crash path does not
+   // have to allocate for the time zone data.
+   static void g2x_crash_stamp(char *out, int inSize)
+   {
+      time_t now = time(0);
+      struct tm *tm = localtime(&now);
+      if (tm)
+         strftime(out, inSize, "[%Y-%m-%d %H:%M:%S]", tm);
+      else
+         out[0] = 0;
+   }
+
    static void g2x_crash_open()
    {
       mkdir("fs:/vol/external01/DELTASHIT", 0777);
-      mkdir("fs:/vol/external01/DELTASHIT/Crash", 0777);
-      g2x_crash_file = fopen("fs:/vol/external01/DELTASHIT/Crash/cpp_crash.log", "a");
+      mkdir("fs:/vol/external01/DELTASHIT/Logs", 0777);
+
+      // Archive the previous session's crash log, so every run has its own.
+      struct stat st;
+      const char *crashPath = "fs:/vol/external01/DELTASHIT/Logs/cpp_crash.log";
+      if (stat(crashPath, &st) == 0 && st.st_size > 0)
+      {
+         char archive[128], stamp[32], clean[32];
+         g2x_crash_stamp(stamp, sizeof(stamp));
+         // [2026-12-20 21:42:14] -> 2026-12-20_21-42-14
+         int j = 0;
+         for (int i = 0; stamp[i] && j < 30; i++)
+         {
+            char c = stamp[i];
+            if ((c >= '0' && c <= '9') || c == '-') clean[j++] = c;
+            else if (c == ':') clean[j++] = '-';
+            else if (c == ' ') clean[j++] = '_';
+         }
+         clean[j] = 0;
+         sprintf(archive, "fs:/vol/external01/DELTASHIT/Logs/cpp_crash_%s.log", clean);
+         rename(crashPath, archive);
+      }
+
+      g2x_crash_file = fopen(crashPath, "a");
+      char stamp[32];
+      g2x_crash_stamp(stamp, sizeof(stamp));
+      if (g2x_crash_file)
+      {
+         fprintf(g2x_crash_file, "%s [INFO] native crash logger ready\n", stamp);
+         fflush(g2x_crash_file);
+      }
    }
 
    static void g2x_crash_log(const char *inMessage)
    {
+      char stamp[32];
+      g2x_crash_stamp(stamp, sizeof(stamp));
+      char line[192];
+      sprintf(line, "%s %s", stamp, inMessage);
       // UDP / console only - no filesystem access here.
       #if defined(HXCPP_WIIU_UDP_LOG) || defined(HXCPP_WIIU_CONSOLE)
-      WHBLogPrint(inMessage);
+      WHBLogPrint(line);
       #ifdef HXCPP_WIIU_CONSOLE
       WHBLogConsoleDraw();
       #endif
       #endif
       if (g2x_crash_file)
       {
-         fprintf(g2x_crash_file, "%s\n", inMessage);
+         fprintf(g2x_crash_file, "%s\n", line);
          fflush(g2x_crash_file);
       }
    }
@@ -198,15 +244,15 @@
    static BOOL g2x_exception_handler(OSContext *ctx)
    {
       char buf[128];
-      g2x_crash_log("========== PPC EXCEPTION ==========");
-      sprintf(buf, "srr0=%08x srr1=%08x lr=%08x", ctx->srr0, ctx->srr1, ctx->lr);
+      g2x_crash_log("========== [CRASH] PPC EXCEPTION ==========");
+      sprintf(buf, "[CRASH] srr0=%08x srr1=%08x lr=%08x", ctx->srr0, ctx->srr1, ctx->lr);
       g2x_crash_log(buf);
-      sprintf(buf, "dar=%08x dsisr=%08x ctr=%08x xer=%08x cr=%08x",
+      sprintf(buf, "[CRASH] dar=%08x dsisr=%08x ctr=%08x xer=%08x cr=%08x",
          ctx->dar, ctx->dsisr, ctx->ctr, ctx->xer, ctx->cr);
       g2x_crash_log(buf);
       for (int i = 0; i < 32; i += 2)
       {
-         sprintf(buf, "r%02d=%08x r%02d=%08x", i, ctx->gpr[i], i + 1, ctx->gpr[i + 1]);
+         sprintf(buf, "[CRASH] r%02d=%08x r%02d=%08x", i, ctx->gpr[i], i + 1, ctx->gpr[i + 1]);
          g2x_crash_log(buf);
       }
       // Return addresses on the crashing stack, to find the caller chain.
@@ -219,13 +265,13 @@
             unsigned v = sp[i];
             if (v >= 0x02000000 && v < 0x10000000)
             {
-               sprintf(buf, "stack+%03x=%08x", i * 4, v);
+               sprintf(buf, "[STACK] +%03x=%08x", i * 4, v);
                g2x_crash_log(buf);
                found++;
             }
          }
       }
-      g2x_crash_log("========== END ==========");
+      g2x_crash_log("========== [CRASH] END ==========");
       while (true) { }
       return FALSE;
    }
