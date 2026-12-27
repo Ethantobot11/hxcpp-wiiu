@@ -338,6 +338,12 @@
       G2X_WIIU_EARLY_INIT();
       #if defined(__WIIU__)
       g2x_install_exception_handlers();
+      #elif defined(__WII__)
+      // Wii: init FAT so sd:/ paths work (libogc).
+      #if defined(HXCPP_WII) || defined(HAXEWII)
+      #include <fat.h>
+      fatInitDefault();
+      #endif
       #endif
       G2X_LOG("main: enter");
       hx::Boot();
