@@ -161,6 +161,10 @@
    #if defined(__WII__)
    // Wii (libogc): FAT init gives access to sd:/ for file/save paths.
    #include <fat.h>
+   // SDL2's Wii video backend pumps the USB keyboard via KEYBOARD_GetEvent();
+   // the libwiikeyboard queue must be initialized first or real hardware
+   // takes a DSI exception (DAR=0) in __lwp_queue_firstnodeI.
+   #include <wiikeyboard/keyboard.h>
    // 1 if fatInitDefault() mounted SD/USB, 0 otherwise (queried by G2X-Wii).
    int hx_wii_sd_mounted = 0;
    #endif
@@ -353,6 +357,8 @@
       #elif defined(__WII__)
       // Wii: init FAT so sd:/ paths work (libogc). fat.h is included above.
       hx_wii_sd_mounted = fatInitDefault() ? 1 : 0;
+      // Initialize the USB keyboard queue (used by SDL2's Wii backend).
+      KEYBOARD_Init(0);
       #endif
       G2X_LOG("main: enter");
       hx::Boot();
