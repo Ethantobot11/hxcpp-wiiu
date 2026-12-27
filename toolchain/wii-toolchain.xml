@@ -49,6 +49,10 @@
          <flag value='-DHXCPP_WII' />
          <flag value='-DHAXEWII' />
          <flag value='-DHXCPP_BIG_ENDIAN' />
+         <!-- Keep our own main() instead of SDL2's SDL_main hook (SDL_main.h
+              redefines 'main', which would clobber hxcpp's generated
+              Main_obj::main and the real entry point). -->
+         <flag value='-DSDL_MAIN_HANDLED' if="sdl" />
 
          <flag value='-I${DKP_PATH}/libogc/include' />
          <flag value='-I${DKP_PATH}/devkitPPC/include' />

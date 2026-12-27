@@ -334,6 +334,11 @@
 
    extern int _hxcpp_argc;
    extern char **_hxcpp_argv;
+   #if defined(__WII__) && defined(main) && !defined(SDL_MAIN_HANDLED)
+   // SDL2 Wii's SDL_main.h redefines main -> SDL_main; undo it so hxcpp's
+   // real entry point below keeps its name.
+   #undef main
+   #endif
    int main(int argc,char **argv)
    {
       _hxcpp_argc = argc;
