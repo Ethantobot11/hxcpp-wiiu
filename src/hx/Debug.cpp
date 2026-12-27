@@ -72,7 +72,7 @@ static void setStaticHandler(Dynamic &inStore, Dynamic inValue)
 
 static void CriticalErrorHandler(String inErr, bool allowFixup)
 {
-   #ifdef __WIIU__
+   #if defined(__WIIU__) || defined(__WII__)
    return; // HAXEWIIU already has its own error handler, we're not using haxe way
    #endif
 #ifdef HXCPP_DEBUGGER

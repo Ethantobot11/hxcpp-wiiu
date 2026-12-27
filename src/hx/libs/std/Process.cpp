@@ -11,14 +11,14 @@
 #   include <memory.h>
 #   include <errno.h>
 #   include <signal.h>
-#   if defined(ANDROID) || defined(BLACKBERRY) || defined(EMSCRIPTEN) || defined(HAXEWIIU)
+#   if defined(ANDROID) || defined(BLACKBERRY) || defined(EMSCRIPTEN) || defined(HAXEWIIU) || defined(HAXEWII)
 #      include <sys/wait.h>
 #   elif !defined(NEKO_MAC)
 #      include <wait.h>
 #   endif
 #endif
 
-#ifdef HAXEWIIU
+#if defined(HAXEWIIU) || defined(HAXEWII)
 #include <coreinit/time.h>
 #include <coreinit/systeminfo.h>
 #include <coreinit/debug.h>
@@ -110,7 +110,7 @@ struct vprocess : public hx::Object
 
 vprocess *getProcess(Dynamic handle)
 {
- #if defined(HAXEWIIU)
+ #if defined(HAXEWIIU) || defined(HAXEWII)
    return null();
  #else
    vprocess *p = dynamic_cast<vprocess *>(handle.mPtr);
@@ -360,7 +360,7 @@ Dynamic _hx_std_process_run( String cmd, Array<String> vargs, int inShowParam )
 int _hx_std_process_stdout_read( Dynamic handle, Array<unsigned char> buf, int pos, int len )
 {
 
-   #if defined(HAXEWIIU)
+   #if defined(HAXEWIIU) || defined(HAXEWII)
       return 0;
    #else
 
@@ -396,7 +396,7 @@ int _hx_std_process_stdout_read( Dynamic handle, Array<unsigned char> buf, int p
 **/
 int _hx_std_process_stderr_read( Dynamic handle, Array<unsigned char> buf, int pos, int len )
 {
-   #if defined(HAXEWIIU)
+   #if defined(HAXEWIIU) || defined(HAXEWII)
       return 0;
    #else
 
@@ -431,7 +431,7 @@ int _hx_std_process_stderr_read( Dynamic handle, Array<unsigned char> buf, int p
 **/
 int _hx_std_process_stdin_write( Dynamic handle, Array<unsigned char> buf, int pos, int len )
 {
-   #if defined(HAXEWIIU)
+   #if defined(HAXEWIIU) || defined(HAXEWII)
       return 0;
    #else
 
@@ -467,7 +467,7 @@ int _hx_std_process_stdin_write( Dynamic handle, Array<unsigned char> buf, int p
 void _hx_std_process_stdin_close( Dynamic handle )
 {
 
-   #if defined(HAXEWIIU)
+   #if defined(HAXEWIIU) || defined(HAXEWII)
       return;
    #else
 
@@ -493,7 +493,7 @@ void _hx_std_process_stdin_close( Dynamic handle )
 #if (HXCPP_API_LEVEL > 420)
 Dynamic _hx_std_process_exit( Dynamic handle, bool block )
 {
-   #if defined(HAXEWIIU)
+   #if defined(HAXEWIIU) || defined(HAXEWII)
    return null();
    #else
 
@@ -550,7 +550,7 @@ Dynamic _hx_std_process_exit( Dynamic handle, bool block )
 int _hx_std_process_exit( Dynamic handle )
 {
 
-#if defined(HAXEWIIU)
+#if defined(HAXEWIIU) || defined(HAXEWII)
    return 0;
 #else
 
@@ -594,7 +594,7 @@ int _hx_std_process_exit( Dynamic handle )
 **/
 int _hx_std_process_pid( Dynamic handle )
 {
-#if defined(__WIIU__) || defined(HX_WINRT)
+#if defined(__WIIU__) || defined(__WII__) || defined(HX_WINRT)
    return -1;
 #else
    vprocess *p = getProcess(handle);
@@ -610,7 +610,7 @@ int _hx_std_process_pid( Dynamic handle )
 
 void _hx_std_process_kill( Dynamic handle )
 {
-#if defined(HAXEWIIU)
+#if defined(HAXEWIIU) || defined(HAXEWII)
    return;
 #else
 

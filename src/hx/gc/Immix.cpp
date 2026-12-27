@@ -6692,7 +6692,7 @@ void *InternalNew(int inSize,bool inIsObject)
 {
    // HX_STACK_FRAME("GC", "new", 0, "GC::new", __FILE__, __LINE__, 0)
 
-   #ifdef HAXEWIIU
+   #if defined(HAXEWIIU) || defined(HAXEWII)
    // C++ static constructors (eg String::emptyString) allocate before main()
    // runs HX_TOP_OF_STACK. The GC cannot be set up reliably that early, so
    // these few boot objects are served from plain malloc instead: they are

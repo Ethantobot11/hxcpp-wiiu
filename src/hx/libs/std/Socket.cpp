@@ -44,7 +44,7 @@ typedef int SocketLen;
 #include <arpa/inet.h>
 #include <unistd.h>
 
-#ifdef HAXEWIIU
+#if defined(HAXEWIIU) || defined(HAXEWII)
 #include <In.h>
 #include <sys/select.h>
 #define __BSD_VISIBLE 1
@@ -63,7 +63,7 @@ typedef int SOCKET;
 typedef socklen_t SocketLen;
 #endif
 
-#if (defined(NEKO_WINDOWS) || defined(HAXEWIIU) || defined(NEKO_MAC)) && !defined(MSG_NOSIGNAL)
+#if (defined(NEKO_WINDOWS) || defined(HAXEWIIU) || defined(HAXEWII) || defined(NEKO_MAC)) && !defined(MSG_NOSIGNAL)
 #define MSG_NOSIGNAL 0
 #endif
 
@@ -397,7 +397,7 @@ int _hx_std_host_resolve(String host)
       struct hostent *h = 0;
       hx::strbuf hostBuf;
 
-#if defined(NEKO_WINDOWS) || defined(NEKO_MAC) || defined(BLACKBERRY) || defined(EMSCRIPTEN) || defined(HAXEWIIU)
+#if defined(NEKO_WINDOWS) || defined(NEKO_MAC) || defined(BLACKBERRY) || defined(EMSCRIPTEN) || defined(HAXEWIIU) || defined(HAXEWII)
       h = gethostbyname(host.utf8_str(&hostBuf));
 #else
       struct hostent hbase;
@@ -532,7 +532,7 @@ String _hx_std_host_reverse(int host)
    struct hostent *h = 0;
    unsigned int ip = host;
    hx::EnterGCFreeZone();
-#if defined(NEKO_WINDOWS) || defined(NEKO_MAC) || defined(ANDROID) || defined(BLACKBERRY) || defined(EMSCRIPTEN) || defined(HAXEWIIU)
+#if defined(NEKO_WINDOWS) || defined(NEKO_MAC) || defined(ANDROID) || defined(BLACKBERRY) || defined(EMSCRIPTEN) || defined(HAXEWIIU) || defined(HAXEWII)
    h = gethostbyaddr((char *)&ip, 4, AF_INET);
 #else
    struct hostent htmp;
@@ -553,7 +553,7 @@ String _hx_std_host_reverse_ipv6(Array<unsigned char> host)
 
    struct hostent *h = 0;
    hx::EnterGCFreeZone();
-#if defined(NEKO_WINDOWS) || defined(NEKO_MAC) || defined(ANDROID) || defined(BLACKBERRY) || defined(EMSCRIPTEN) || defined(HAXEWIIU)
+#if defined(NEKO_WINDOWS) || defined(NEKO_MAC) || defined(ANDROID) || defined(BLACKBERRY) || defined(EMSCRIPTEN) || defined(HAXEWIIU) || defined(HAXEWII)
 #else
    struct hostent htmp;
    int errcode;
@@ -572,7 +572,7 @@ String _hx_std_host_reverse_ipv6(Array<unsigned char> host)
 **/
 String _hx_std_host_local()
 {
-   #ifdef HAXEWIIU
+   #if defined(HAXEWIIU) || defined(HAXEWII)
    return String();
    #else
    char buf[256];
@@ -652,7 +652,7 @@ void _hx_std_socket_listen(Dynamic o, int n)
    hx::ExitGCFreeZone();
 }
 
-#ifndef HAXEWIIU
+#if !defined(HAXEWIIU) && !defined(HAXEWII)
 // Define a minimal fd_set if needed for compatibility
 #ifndef FD_SETSIZE
 #define FD_SETSIZE 64

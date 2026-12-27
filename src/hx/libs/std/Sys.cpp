@@ -21,7 +21,7 @@
 #ifndef EPPC
 #include <unistd.h>
 #include <dirent.h>
-#if defined(HAXEWIIU)
+#if defined(HAXEWIIU) || defined(HAXEWII)
 #include <machine/termios.h>
 #else
 #include <termios.h>
@@ -32,9 +32,9 @@
 #include <limits.h>
 #ifndef ANDROID
 #include <locale.h>
-#if !defined(BLACKBERRY) && !defined(EPPC) && !defined(GCW0) && !defined(__GLIBC__) && !defined(HAXEWIIU)
+#if !defined(BLACKBERRY) && !defined(EPPC) && !defined(GCW0) && !defined(__GLIBC__) && !defined(HAXEWIIU) && !defined(HAXEWII)
 #include <xlocale.h>
-#elif defined(HAXEWIIU)
+#elif defined(HAXEWIIU) || defined(HAXEWII)
 #include <locale.h>
 #endif
 #endif
@@ -64,7 +64,7 @@
    #define CLK_TCK   100
 #endif
 
-#ifdef HAXEWIIU
+#if defined(HAXEWIIU)
 #include <coreinit/time.h>
 #include <coreinit/systeminfo.h>
 #include <coreinit/debug.h>
@@ -89,7 +89,7 @@
 
 String _hx_std_get_env( String v )
 {
-   #ifdef HX_WINRT || defined(HAXEWIIU)
+   #if defined(HX_WINRT) || defined(HAXEWIIU) || defined(HAXEWII)
       return String();
    #else
       #if defined(NEKO_WINDOWS) && defined(HX_SMART_STRINGS)
@@ -120,7 +120,7 @@ void _hx_std_put_env( String e, String v )
    #endif
       putenv(set.utf8_str());
 #else
-   #if !defined(HAXEWIIU)
+   #if !defined(HAXEWIIU) && !defined(HAXEWII)
    if (v == null())
       unsetenv(e.utf8_str());
    else
@@ -143,6 +143,8 @@ void _hx_std_sys_sleep( double f )
 //TODO: Implement sys_sleep for EPPC
 #elif defined(HAXEWIIU)
    OSSleepTicks(OSSecondsToTicks(f));
+#elif defined(HAXEWII)
+   usleep((useconds_t)(f * 1000000));
 #else
    {
       struct timespec t;
@@ -216,6 +218,8 @@ String _hx_std_get_cwd()
       return HX_CSTRING("fs:/vol/content/");
    }
    return String();
+   #elif defined(HAXEWII)
+   return HX_CSTRING("sd:/");
 #else
 #ifdef NEKO_WINDOWS
    wchar_t buf[261];
@@ -248,7 +252,7 @@ String _hx_std_get_cwd()
 **/
 bool _hx_std_set_cwd( String d )
 {
-   #if !defined(HX_WINRT) && !defined(EPPC) && !defined(HAXEWIIU)
+   #if !defined(HX_WINRT) && !defined(EPPC) && !defined(HAXEWIIU) && !defined(HAXEWII)
 #ifdef NEKO_WINDOWS
    return SetCurrentDirectoryW(d.wchar_str()) == 0;
 #else
@@ -296,6 +300,8 @@ String _hx_std_sys_string()
    return HX_CSTRING("EPPC");
 #elif defined(HAXEWIIU)
    return HX_CSTRING("WiiU");
+#elif defined(HAXEWII)
+   return HX_CSTRING("Wii");
 #else
 #error Unknow system string
 #endif
@@ -650,6 +656,8 @@ double _hx_std_sys_time()
 #elif defined(HAXEWIIU)
    // OSGetTime counts from 2000-01-01, Haxe wants the Unix epoch.
    return OSTicksToSeconds(OSGetTime()) + 946684800.0;
+#elif defined(HAXEWII)
+   return (double)time(0);
 #elif defined(EPPC)
    time_t tod;
    time(&tod);
@@ -672,6 +680,8 @@ double _hx_std_sys_cpu_time()
     return ((double)GetTickCount64()/1000.0);
 #elif defined(HAXEWIIU)
    return OSTicksToSeconds(OSGetTime());
+#elif defined(HAXEWII)
+   return ((double)clock()/(double)CLOCKS_PER_SEC);
 #elif defined(NEKO_WINDOWS)
    FILETIME unused;
    FILETIME stime;
@@ -786,7 +796,7 @@ String _hx_std_file_full_path( String path )
    if( GetFullPathNameW(path.wchar_str(&wbuf),MAX_PATH+1,buf,NULL) == 0 )
       return null();
    return String::create(buf);
-#elif defined(EPPC) || defined(HAXEWIIU)
+#elif defined(EPPC) || defined(HAXEWIIU) || defined(HAXEWII)
    return path;
 #else
    char buf[PATH_MAX];
@@ -818,7 +828,7 @@ String _hx_std_sys_exe_path()
    if( _NSGetExecutablePath(path, &path_len) )
       return null();
    return String::create(path);
-#elif defined(EPPC) || defined(HAXEWIIU)
+#elif defined(EPPC) || defined(HAXEWIIU) || defined(HAXEWII)
    return HX_CSTRING("");
 #else
    {
@@ -931,7 +941,7 @@ int _hx_std_sys_get_pid()
 {
 #   ifdef NEKO_WINDOWS
    return (int)(GetCurrentProcessId());
-#elif defined(EPPC) || defined(HAXEWIIU)
+#elif defined(EPPC) || defined(HAXEWIIU) || defined(HAXEWII)
    return (1);
 #   else
    return (getpid());

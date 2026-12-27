@@ -61,7 +61,7 @@
 
 #endif
 
-#if !defined(HAXEWIIU)
+#if !defined(HAXEWIIU) && !defined(HAXEWII)
 #include <dlfcn.h>
 #endif
 #include <stdio.h>

@@ -101,7 +101,7 @@
 namespace hx
 {
 
-#ifdef HAXEWIIU
+#if defined(HAXEWIIU) || defined(HAXEWII)
 // The Wii U RPX has no TLS segment, and pthread_key_create during static
 // construction is not reliable there. Homebrew on Wii U is effectively
 // single threaded, so plain static storage is used instead.

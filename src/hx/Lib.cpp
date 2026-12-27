@@ -64,7 +64,7 @@ void hxFreeLibrary(Module inModule) { FreeLibrary(inModule); }
 
 #else
 
-#if defined(HAXEWIIU)
+#if defined(HAXEWIIU) || defined(HAXEWII)
 
 // wut does not provide dlfcn - dynamic loading is not supported.
 typedef void *Module;

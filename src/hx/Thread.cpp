@@ -16,7 +16,7 @@ static int g_nextThreadNumber = 1;
 // HXCPP_THREAD_INFO_LOCAL - use thread_local storage
 // HXCPP_THREAD_INFO_SINGLETON - use one structure for all threads. Not ideal.
 
-#if defined(HAXEWIIU) && defined(HXCPP_PTHREADS)
+#if (defined(HAXEWIIU) || defined(HAXEWII)) && defined(HXCPP_PTHREADS)
    // The RPX format has no TLS segment, so avoid thread_local on Wii U.
    #define HXCPP_THREAD_INFO_PTHREAD
 #elif __cplusplus > 199711L && !defined(__BORLANDC__)

@@ -489,7 +489,7 @@ typedef	__socklen_t	socklen_t;
 /*
  * Argument structure for IP_ADD_MEMBERSHIP and IP_DROP_MEMBERSHIP.
  */
-#ifndef __WIIU__
+#if !defined(__WIIU__) && !defined(__WII__)
 struct ip_mreq {
    struct in_addr imr_multiaddr;
    struct in_addr imr_interface;

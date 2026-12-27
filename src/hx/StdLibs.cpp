@@ -535,7 +535,7 @@ LEADINGWHITE:
 #endif
 Array<String> __get_args()
 {
-   #ifdef HAXEWIIU
+   #if defined(HAXEWIIU) || defined(HAXEWII)
    return Array<String>();
    #else
    Array<String> result(0,0);
