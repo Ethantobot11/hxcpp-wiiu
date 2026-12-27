@@ -18,7 +18,7 @@
 #   endif
 #endif
 
-#if defined(HAXEWIIU) || defined(HAXEWII)
+#if defined(HAXEWIIU)
 #include <coreinit/time.h>
 #include <coreinit/systeminfo.h>
 #include <coreinit/debug.h>

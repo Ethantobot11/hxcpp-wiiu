@@ -37,6 +37,7 @@
 
       <!-- Nintendo Wii (Broadway / PPC 750) -->
       <section if="wii">
+         <flag value='-mrvl' />
          <flag value='-mcpu=750' />
          <flag value='-meabi' />
          <flag value='-mhard-float' />
@@ -51,6 +52,7 @@
 
          <flag value='-I${DKP_PATH}/libogc/include' />
          <flag value='-I${DKP_PATH}/devkitPPC/include' />
+         <flag value='-I${DKP_PATH}/devkitPPC/powerpc-eabi/include' />
          <flag value='-I${DKP_PATH}/portlibs/wii/include' />
          <flag value='-I${DKP_PATH}/portlibs/ppc/include' />
 
@@ -114,10 +116,13 @@
          <lib name="-L${DKP_PATH}/libogc/lib/wii"/>
          <lib name="-L${DKP_PATH}/portlibs/wii/lib"/>
          <lib name="-L${DKP_PATH}/portlibs/ppc/lib"/>
+         <flag value="-mrvl" />
          <!-- SDL2 (if using SDL backend) -->
          <lib name="-lSDL2_mixer" if="sdl_mixer"/>
          <lib name="-lmodplug" if="sdl_mixer"/>
          <lib name="-lmpg123" if="sdl_mixer"/>
+         <lib name="-lopusfile" if="sdl_mixer"/>
+         <lib name="-lopus" if="sdl_mixer"/>
          <lib name="-lvorbisfile" if="sdl_mixer"/>
          <lib name="-lvorbis" if="sdl_mixer"/>
          <lib name="-logg" if="sdl_mixer"/>
@@ -126,14 +131,16 @@
          <lib name="-ljpeg" if="sdl_image"/>
          <lib name="-lz" if="sdl_image"/>
          <lib name="-lSDL2" if="sdl"/>
+         <lib name="-laesnd" if="sdl_mixer"/>
          <lib name="-lfat"/>
          <lib name="-lwiiuse"/>
          <lib name="-lbte"/>
+         <lib name="-lwiikeyboard"/>
          <lib name="-logc"/>
          <lib name="-lm"/>
          <ext value=".elf" />
-         <!-- ELF -> DOL for Wii loaders -->
-         <postlink exe="elf2dol" args='"{OUT}" "{OUTBASE}.dol"' />
+         <!-- ELF -> DOL for Wii loaders (see tools/elf2dol.py) -->
+         <postlink exe="python" args='${HXCPP}/tools/elf2dol.py "{OUT}" "{OUTBASE}.dol"' />
       </section>
 
       <flag value="-rdynamic" unless="wii"/>

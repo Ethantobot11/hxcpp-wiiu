@@ -158,6 +158,11 @@
    #define G2X_WIIU_EARLY_STOP()
    #endif
 
+   #if defined(__WII__)
+   // Wii (libogc): FAT init gives access to sd:/ for file/save paths.
+   #include <fat.h>
+   #endif
+
    #if defined(__WIIU__)
    // ---- Hard-crash logger -------------------------------------------
    // A PowerPC exception (bad memory access, illegal instruction, ...)
@@ -339,11 +344,8 @@
       #if defined(__WIIU__)
       g2x_install_exception_handlers();
       #elif defined(__WII__)
-      // Wii: init FAT so sd:/ paths work (libogc).
-      #if defined(HXCPP_WII) || defined(HAXEWII)
-      #include <fat.h>
+      // Wii: init FAT so sd:/ paths work (libogc). fat.h is included above.
       fatInitDefault();
-      #endif
       #endif
       G2X_LOG("main: enter");
       hx::Boot();

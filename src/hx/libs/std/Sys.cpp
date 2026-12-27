@@ -328,7 +328,7 @@ bool _hx_std_sys_is64()
 **/
 int _hx_std_sys_command( String cmd )
 {
-   #if defined(HX_WINRT) || defined(EMSCRIPTEN) || defined(EPPC) || defined(IPHONE) || defined(APPLETV) || defined(HX_APPLEWATCH) || defined(HAXEWIIU)
+   #if defined(HX_WINRT) || defined(EMSCRIPTEN) || defined(EPPC) || defined(IPHONE) || defined(APPLETV) || defined(HX_APPLEWATCH) || defined(HAXEWIIU) || defined(HAXEWII)
    return -1;
    #else
    if( !cmd.raw_ptr() || !cmd.length )
@@ -906,7 +906,7 @@ Array<String> _hx_std_sys_env()
 **/
 int _hx_std_sys_getch( bool b )
 {
-#if defined(HX_WINRT) || defined(EMSCRIPTEN) || defined(EPPC) || defined(HAXEWIIU)
+#if defined(HX_WINRT) || defined(EMSCRIPTEN) || defined(EPPC) || defined(HAXEWIIU) || defined(HAXEWII)
    return 0;
 #elif defined(NEKO_WINDOWS)
    hx::EnterGCFreeZone();
