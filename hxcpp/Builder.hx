@@ -61,7 +61,7 @@ class Builder
 
             switch(target)
             {
-               case "ios", "android", "blackberry", "tizen", "emscripten", "webos", "windows", "msvc", "linux", "mac", "mingw", "tvos", "nx","wiiu":
+               case "ios", "android", "blackberry", "tizen", "emscripten", "webos", "windows", "msvc", "linux", "mac", "mingw", "tvos", "nx","wiiu","wii":
                   defaultTarget = false;
                   if (linkStatic)
                   {
@@ -173,6 +173,9 @@ class Builder
 
                case "wiiu", "cafe":
                   validArchs.set("ppc", ["-Dwiiu", "-DHXCPP_PPC"].concat(staticFlags));
+
+               case "wii":
+                  validArchs.set("ppc", ["-Dwii", "-DHXCPP_PPC"].concat(staticFlags));
 
                case "android":
                   if( archs.length == 0 )
@@ -311,7 +314,7 @@ class Builder
       var link = allowStatic() && allowNdll() ? "[link-]" : "";
       Sys.println("Usage : neko build.n [clean] " + link +
                   "target[-arch][-arch] ...] [-debug] [-verbose] [-D...]");
-      Sys.println("  target  : ios, android, windows, linux, mac, mingw, tvos, wiiu");
+      Sys.println("  target  : ios, android, windows, linux, mac, mingw, tvos, wiiu, wii");
       Sys.println("            default (=current system)");
       if (link!="")
       {

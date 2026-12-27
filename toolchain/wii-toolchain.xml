@@ -1,0 +1,147 @@
+<xml>
+
+   <!--
+      Nintendo Wii toolchain (devkitPPC + libogc).
+
+      DKP_PATH defaults to the DEVKITPRO environment variable, or C:/devkitPro
+      on Windows. You can override it from the command line:
+         -D DKP_PATH=/opt/devkitpro
+   -->
+
+   <section if="xcompile">
+      <section if="wii">
+         <path name="${DKP_PATH}/devkitPPC/bin/" />
+         <path name="${DKP_PATH}/tools/bin/" />
+         <set name='CXX' value='powerpc-eabi-g++' />
+         <set name='HXCPP_STRIP' value='powerpc-eabi-strip' />
+         <set name='HXCPP_AR' value='powerpc-eabi-ar' />
+         <set name='HXCPP_RANLIB' value='powerpc-eabi-ranlib' />
+      </section>
+   </section>
+
+   <set name="HXCPP_CPP11" value="1" unless="HXCPP_NO_CPP11 || HXCPP_CPP17" />
+   <set name="nostrip" value="1" if="wii" />
+
+   <include name="toolchain/gcc-toolchain.xml"/>
+
+   <set name="noM32" value="1" if="wii" />
+   <set name="noM64" value="1" if="wii" />
+
+   <compiler id="linux" exe="g++" if="linux || wii">
+      <exe name="${CXX}" if="CXX" />
+      <flag value="-c"/>
+      <flag value="-fvisibility=hidden"/>
+      <cppflag value="-frtti"/>
+      <cppflag value="-std=c++11" if="HXCPP_CPP11" />
+      <cppflag value="-std=c++17" if="HXCPP_CPP17"/>
+
+      <!-- Nintendo Wii (Broadway / PPC 750) -->
+      <section if="wii">
+         <flag value='-mcpu=750' />
+         <flag value='-meabi' />
+         <flag value='-mhard-float' />
+         <flag value='-w' />
+
+         <flag value='-D__WII__' />
+         <flag value='-DGEKKO' />
+         <flag value='-DHW_RVL' />
+         <flag value='-DHXCPP_WII' />
+         <flag value='-DHXCPP_BIG_ENDIAN' />
+
+         <flag value='-I${DKP_PATH}/libogc/include' />
+         <flag value='-I${DKP_PATH}/devkitPPC/include' />
+         <flag value='-I${DKP_PATH}/portlibs/wii/include' />
+         <flag value='-I${DKP_PATH}/portlibs/ppc/include' />
+
+         [HAXEWII_FLAGS]
+
+         <flag value='-ffunction-sections' />
+         <flag value='-fdata-sections' />
+         <flag value='-fexceptions' />
+         <flag value='-fpermissive' />
+      </section>
+
+      <flag value="-fpic" unless="wii" />
+      <flag value="-fPIC" unless="wii"/>
+
+      <flag value="-Wno-overflow" />
+      <cppflag value="-Wno-invalid-offsetof" />
+
+      <flag value="-DHX_LINUX" unless="wii" />
+      <flag value="-DHXCPP_MULTI_THREADED" if="HXCPP_MULTI_THREADED" />
+
+      <include name="toolchain/common-defines.xml" />
+
+      <flag value="-m32" unless="noM32"/>
+      <flag value="-m64" if="HXCPP_M64" unless="noM64"/>
+
+      <flag value="-I${HXCPP}/include"/>
+      <objdir value="obj/wii${OBJEXT}/"/>
+      <outflag value="-o"/>
+      <ext value=".o"/>
+   </compiler>
+
+   <linker id="dll" exe="g++" if="linux || wii">
+      <exe name="${CXX}" if="CXX" />
+      <fromfile value="" if="GCC_OLD" />
+      <flag value="-shared"/>
+      <flag value="-fpic" unless="wii"/>
+      <flag value="-fPIC" unless="wii"/>
+      <flag value="-m32" unless="noM32"/>
+      <flag value="-m64" if="HXCPP_M64" unless="noM64"/>
+      <lib name="-ldl" unless="wii"/>
+
+      <section if="wii">
+         <lib name="-L${DKP_PATH}/libogc/lib/wii"/>
+         <lib name="-L${DKP_PATH}/portlibs/wii/lib"/>
+         <lib name="-L${DKP_PATH}/portlibs/ppc/lib"/>
+         <lib name="-lwiiuse"/>
+         <lib name="-lbte"/>
+         <lib name="-logc"/>
+         <lib name="-lm"/>
+      </section>
+
+      <ext value=".dso"/>
+      <outflag value="-o "/>
+   </linker>
+
+   <linker id="exe" exe="g++" if="linux || wii">
+      <exe name="${CXX}" if="CXX" />
+      <fromfile value="" if="GCC_OLD" />
+
+      <section if="wii">
+         <lib name="-L${DKP_PATH}/libogc/lib/wii"/>
+         <lib name="-L${DKP_PATH}/portlibs/wii/lib"/>
+         <lib name="-L${DKP_PATH}/portlibs/ppc/lib"/>
+         <!-- SDL2 (if using SDL backend) -->
+         <lib name="-lSDL2_mixer" if="sdl_mixer"/>
+         <lib name="-lmodplug" if="sdl_mixer"/>
+         <lib name="-lmpg123" if="sdl_mixer"/>
+         <lib name="-lvorbisfile" if="sdl_mixer"/>
+         <lib name="-lvorbis" if="sdl_mixer"/>
+         <lib name="-logg" if="sdl_mixer"/>
+         <lib name="-lSDL2_image" if="sdl_image"/>
+         <lib name="-lpng" if="sdl_image"/>
+         <lib name="-ljpeg" if="sdl_image"/>
+         <lib name="-lz" if="sdl_image"/>
+         <lib name="-lSDL2" if="sdl"/>
+         <lib name="-lfat"/>
+         <lib name="-lwiiuse"/>
+         <lib name="-lbte"/>
+         <lib name="-logc"/>
+         <lib name="-lm"/>
+         <ext value=".elf" />
+         <!-- ELF -> DOL for Wii loaders -->
+         <postlink exe="elf2dol" args='"{OUT}" "{OUTBASE}.dol"' />
+      </section>
+
+      <flag value="-rdynamic" unless="wii"/>
+      <flag value="-m32" unless="noM32"/>
+      <flag value="-m64" if="HXCPP_M64" unless="noM64"/>
+      <lib name="-ldl" unless="wii"/>
+
+      <ext value="" unless="wii"/>
+      <outflag value="-o "/>
+   </linker>
+
+</xml>
