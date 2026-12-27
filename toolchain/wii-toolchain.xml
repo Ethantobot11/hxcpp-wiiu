@@ -46,6 +46,7 @@
          <flag value='-DGEKKO' />
          <flag value='-DHW_RVL' />
          <flag value='-DHXCPP_WII' />
+         <flag value='-DHAXEWII' />
          <flag value='-DHXCPP_BIG_ENDIAN' />
 
          <flag value='-I${DKP_PATH}/libogc/include' />

@@ -1922,6 +1922,33 @@ class BuildTool
          return;
       }
 
+      // Nintendo Wii (libogc/devkitPPC) cross-compile. Shares the PPC big-endian
+      // code paths with the Wii U target where they are compatible.
+      if (defines.exists("wii"))
+      {
+         defines.set("toolchain","wii");
+         defines.set("wii","1");
+         defines.set("HXCPP_PPC","1");
+         defines.remove("HXCPP_M64");
+         defines.remove("HXCPP_M32");
+         defines.set("noM32","1");
+         defines.set("noM64","1");
+         defines.set("xcompile","1");
+         defines.set("BINDIR","Wii");
+         var dkp = defines.exists("DKP_PATH") ? defines.get("DKP_PATH") : Sys.getEnv("DEVKITPRO");
+         if (dkp==null || dkp=="" || !FileSystem.exists(dkp + "/devkitPPC"))
+         {
+            if (FileSystem.exists("C:/devkitPro/devkitPPC"))
+               dkp = "C:/devkitPro";
+         }
+         dkp = dkp.split("\\").join("/");
+         defines.set("DKP_PATH", dkp);
+         // libogc/tools read these from the environment.
+         Sys.putEnv("DEVKITPRO", dkp);
+         Sys.putEnv("DEVKITPPC", dkp + "/devkitPPC");
+         return;
+      }
+
       if (defines.exists("iphoneos"))
       {
          defines.set("toolchain","iphoneos");
