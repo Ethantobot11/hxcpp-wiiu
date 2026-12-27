@@ -72,8 +72,10 @@ def main():
         raise SystemExit("no PT_LOAD segments found")
 
     # Split into text (read/exec, not writable) and data (writable).
-    text = [s for s in segs if not (s["flags"] & 0x2)]
-    data = [s for s in segs if s["flags"] & 0x2]
+    # Skip zero-file-size segments (e.g. the ELF's placeholder/PHDR segment
+    # or the bss-only segment).
+    text = [s for s in segs if not (s["flags"] & 0x2) and s["filesz"] > 0]
+    data = [s for s in segs if (s["flags"] & 0x2) and s["filesz"] > 0]
     text.sort(key=lambda s: s["addr"])
     data.sort(key=lambda s: s["addr"])
     if len(text) > 7:
@@ -85,13 +87,13 @@ def main():
     header = bytearray(0x100)
 
     # DOL header layout (big-endian):
-    #   0x000..0x01B  7  text file offsets
-    #   0x01C..0x047  11 data file offsets
+    #   0x000..0x01B  7  text file offsets      (offsets[0..6])
+    #   0x01C..0x047  11 data file offsets      (offsets[7..17])
     #   0x048..0x063  7  text load addresses
     #   0x064..0x08F  11 data load addresses
     #   0x090..0x0AB  7  text sizes
-    #   0x0AC..0x0C7  11 data sizes
-    #   0x0C8 bss address, 0x0CC bss size, 0x0D0 entry point
+    #   0x0AC..0x0C7  11 data sizes  (ends at 0xD8)
+    #   0x0D8 bss address, 0x0DC bss size, 0x0E0 entry point
     payloads = []
     cur = 0x100
     for i, s in enumerate(text):
@@ -109,18 +111,18 @@ def main():
         payloads.append(payload)
         cur += len(payload)
 
-    # BSS: difference between memsz and filesz of the last writable segment.
+    # BSS: difference between memsz and filesz of the last segment that has one.
     bss_addr = 0
     bss_size = 0
-    for s in data:
+    for s in segs:
         if s["memsz"] > s["filesz"]:
             bss_addr = s["addr"] + s["filesz"]
             bss_size = s["memsz"] - s["filesz"]
     if bss_size:
         bss_size = (bss_size + 31) & ~31
-    struct.pack_into(">I", header, 0xC8, bss_addr)
-    struct.pack_into(">I", header, 0xCC, bss_size)
-    struct.pack_into(">I", header, 0xD0, entry)
+    struct.pack_into(">I", header, 0xD8, bss_addr)
+    struct.pack_into(">I", header, 0xDC, bss_size)
+    struct.pack_into(">I", header, 0xE0, entry)
 
     out += header
     for p in payloads:

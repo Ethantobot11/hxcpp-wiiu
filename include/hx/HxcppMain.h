@@ -161,6 +161,8 @@
    #if defined(__WII__)
    // Wii (libogc): FAT init gives access to sd:/ for file/save paths.
    #include <fat.h>
+   // 1 if fatInitDefault() mounted SD/USB, 0 otherwise (queried by G2X-Wii).
+   int hx_wii_sd_mounted = 0;
    #endif
 
    #if defined(__WIIU__)
@@ -350,7 +352,7 @@
       g2x_install_exception_handlers();
       #elif defined(__WII__)
       // Wii: init FAT so sd:/ paths work (libogc). fat.h is included above.
-      fatInitDefault();
+      hx_wii_sd_mounted = fatInitDefault() ? 1 : 0;
       #endif
       G2X_LOG("main: enter");
       hx::Boot();

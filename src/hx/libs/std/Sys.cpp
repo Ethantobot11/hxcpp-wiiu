@@ -72,6 +72,11 @@
 #include <coreinit/memory.h>
 #endif
 
+#if defined(__WII__)
+// newlib (devkitPPC) helper returning the devoptab index for a path, or -1.
+extern "C" int FindDevice(const char *name);
+#endif
+
 
 /**
    <doc>
@@ -589,6 +594,18 @@ bool _hx_std_sys_create_dir( String path, int mode )
 {
    #ifdef EPPC
    return true;
+   #elif defined(__WII__)
+   // devkitPro newlib's mkdir() indexes devoptab_list[FindDevice(...)]
+   // without checking for -1, so a missing device (eg an unmounted "sd:")
+   // corrupts a function pointer. Check both the device and the result.
+   hx::strbuf buf;
+   const char *p = path.utf8_str(&buf);
+   if (strchr(p, ':') && FindDevice(p) < 0)
+      return false;
+   hx::EnterGCFreeZone();
+   bool err = mkdir(p, mode);
+   hx::ExitGCFreeZone();
+   return !err;
    #else
 #ifdef NEKO_WINDOWS
    const wchar_t * wpath = path.wchar_str();
@@ -612,6 +629,11 @@ void _hx_std_sys_remove_dir( String path )
 {
    #ifdef EPPC
    return true;
+   #elif defined(__WII__)
+   hx::strbuf buf;
+   const char *p = path.utf8_str(&buf);
+   if ((strchr(p, ':') && FindDevice(p) < 0) || rmdir(p) != 0)
+      hx::Throw(HX_CSTRING("Could not remove directory"));
    #else
    hx::EnterGCFreeZone();
 
