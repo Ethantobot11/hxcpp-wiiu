@@ -84,16 +84,30 @@ def main():
     out = bytearray()
     header = bytearray(0x100)
 
+    # DOL header layout (big-endian):
+    #   0x000..0x01B  7  text file offsets
+    #   0x01C..0x047  11 data file offsets
+    #   0x048..0x063  7  text load addresses
+    #   0x064..0x08F  11 data load addresses
+    #   0x090..0x0AB  7  text sizes
+    #   0x0AC..0x0C7  11 data sizes
+    #   0x0C8 bss address, 0x0CC bss size, 0x0D0 entry point
     payloads = []
     cur = 0x100
-    for lst, base in ((text, 0x00), (data, 0x1C)):
-        for i, s in enumerate(lst):
-            struct.pack_into(">I", header, base + i * 4, cur)                # file offset
-            struct.pack_into(">I", header, base + 7 * 4 + i * 4, s["addr"])  # address
-            struct.pack_into(">I", header, base + 18 * 4 + i * 4, s["filesz"])  # size
-            payload = elf_data[s["file_off"]:s["file_off"] + s["filesz"]]
-            payloads.append(payload)
-            cur += len(payload)
+    for i, s in enumerate(text):
+        struct.pack_into(">I", header, 0x000 + i * 4, cur)        # file offset
+        struct.pack_into(">I", header, 0x048 + i * 4, s["addr"])  # load address
+        struct.pack_into(">I", header, 0x090 + i * 4, s["filesz"])  # size
+        payload = elf_data[s["file_off"]:s["file_off"] + s["filesz"]]
+        payloads.append(payload)
+        cur += len(payload)
+    for i, s in enumerate(data):
+        struct.pack_into(">I", header, 0x01C + i * 4, cur)        # file offset
+        struct.pack_into(">I", header, 0x064 + i * 4, s["addr"])  # load address
+        struct.pack_into(">I", header, 0x0AC + i * 4, s["filesz"])  # size
+        payload = elf_data[s["file_off"]:s["file_off"] + s["filesz"]]
+        payloads.append(payload)
+        cur += len(payload)
 
     # BSS: difference between memsz and filesz of the last writable segment.
     bss_addr = 0
