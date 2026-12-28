@@ -161,12 +161,28 @@
    #if defined(__WII__)
    // Wii (libogc): FAT init gives access to sd:/ for file/save paths.
    #include <fat.h>
+   #include <sdcard/wiisd_io.h>
+   #include <ogc/lwp.h>
+   #include <unistd.h>
    // SDL2's Wii video backend pumps the USB keyboard via KEYBOARD_GetEvent();
    // the libwiikeyboard queue must be initialized first or real hardware
    // takes a DSI exception (DAR=0) in __lwp_queue_firstnodeI.
    #include <wiikeyboard/keyboard.h>
-   // 1 if fatInitDefault() mounted SD/USB, 0 otherwise (queried by G2X-Wii).
+   // 1 if the SD card was mounted, 0 otherwise (queried by G2X-Wii).
    int hx_wii_sd_mounted = 0;
+   // Mount the SD card on a worker thread with a timeout: on some vWii
+   // consoles (evWii/cafe2wii patches) the SD mount can block in IOS forever
+   // and freeze a channel launch. fatInitDefault() is not used because it
+   // also probes USB storage (slow/blocking) and the game only needs sd:.
+   static volatile int hx_wii_sd_state = 0; // 0 pending, 1 mounted, 2 failed
+   static unsigned char hx_wii_sd_stack[16 * 1024] __attribute__((aligned(32)));
+   static void *hx_wii_sd_thread(void *arg)
+   {
+      (void)arg;
+      bool ok = __io_wiisd.startup() && fatMountSimple("sd", &__io_wiisd);
+      hx_wii_sd_state = ok ? 1 : 2;
+      return 0;
+   }
    #endif
 
    #if defined(__WIIU__)
@@ -355,8 +371,19 @@
       #if defined(__WIIU__)
       g2x_install_exception_handlers();
       #elif defined(__WII__)
-      // Wii: init FAT so sd:/ paths work (libogc). fat.h is included above.
-      hx_wii_sd_mounted = fatInitDefault() ? 1 : 0;
+      // Wii: mount the SD card (sd:/) on a worker thread with a 10 s timeout.
+      // If the mount hangs (some vWii channel setups) the app carries on
+      // without SD instead of freezing. See hx_wii_sd_thread above.
+      {
+         lwp_t sdThread;
+         if (LWP_CreateThread(&sdThread, hx_wii_sd_thread, 0, hx_wii_sd_stack,
+               sizeof(hx_wii_sd_stack), 48) == 0)
+         {
+            for (int i = 0; i < 1000 && hx_wii_sd_state == 0; i++)
+               usleep(10000);
+         }
+         hx_wii_sd_mounted = (hx_wii_sd_state == 1) ? 1 : 0;
+      }
       // Initialize the USB keyboard queue (used by SDL2's Wii backend).
       KEYBOARD_Init(0);
       #endif
