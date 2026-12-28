@@ -151,7 +151,7 @@
          <lib name="-ljpeg" if="sdl_image"/>
          <lib name="-lz" if="sdl_image"/>
          <lib name="-lSDL2" if="sdl"/>
-         <lib name="-llua" if="lua"/>
+         <lib name="-llua" if="FNFLUA"/>
          <lib name="-lromfs-wiiu" if="romfs"/>
          <lib name="-lwut"/>
          <lib name="-lm"/>
